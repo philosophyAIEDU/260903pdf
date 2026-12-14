@@ -25,6 +25,16 @@
 
 결과가 여러 개면 ZIP 하나로 묶어 저장하고, 한 개면 PDF로 바로 저장합니다. (ZIP 생성에 [JSZip](https://stuk.github.io/jszip/) 사용)
 
+## 원하는 쪽을 이미지로 저장 (`index.html` 버전)
+
+**이미지로** 탭에서 PDF를 올리면 모든 쪽의 미리보기가 나옵니다.
+
+- 미리보기를 눌러 쪽을 고르거나, `1, 3-5`처럼 쪽 번호를 입력합니다. (비우면 전체)
+- 형식은 PNG(선명함) 또는 JPG(용량 작음), 화질은 96 / 150 / 300 DPI 중에서 고릅니다.
+- 한 쪽이면 이미지 파일로, 여러 쪽이면 ZIP 하나로 묶어 저장합니다. 파일 이름은 `원본_p03.png` 형태입니다.
+- 렌더링에는 [pdf.js](https://mozilla.github.io/pdf.js/) 4.10.38을 `vendor/pdfjs/`에 포함해 사용합니다. 한글 글꼴 표시용 CMap 파일도 함께 들어 있습니다.
+- Claude 링크용 `pdf-merger.html`에는 이 기능이 없습니다.
+
 ## 합치기 사용 방법
 
 1. 링크를 엽니다.
@@ -37,16 +47,16 @@
 이 저장소는 같은 도구를 두 가지 버전으로 담고 있습니다. 화면과 병합 기능은 동일하고, 결과 파일을 저장하는 방식만 다릅니다.
 
 - `pdf-merger.html` — Claude Artifact 전용 버전. 위 Claude 링크로 게시된 페이지의 원본이며, Claude의 파일 저장 기능(`window.claude` 저장 API)을 사용합니다. **Netlify 등 일반 웹 호스팅에는 이 파일을 쓰지 마세요** — Claude 화면 밖에서는 저장 기능이 동작하지 않습니다.
-- `index.html` + `app.js` + `vendor/` — **일반 웹 호스팅용(Netlify 등) 독립 실행 버전**. 완전한 HTML 문서이며, 브라우저 표준 다운로드 방식(Blob + `<a download>`)으로 파일을 저장합니다. Netlify에 배포할 때는 이 파일들을 씁니다.
+- `index.html` + `app.js` + `image-export.js` + `vendor/` — **일반 웹 호스팅용(Netlify 등) 독립 실행 버전**. 완전한 HTML 문서이며, 브라우저 표준 다운로드 방식(Blob + `<a download>`)으로 파일을 저장합니다. Netlify에 배포할 때는 이 파일들을 씁니다.
 
 ## 보안
 
 `index.html`(Netlify/사내 공유용 버전)은 직원과 공유해도 문서가 새어나가지 않도록 구성했습니다.
 
 - **외부 접속 0건** — pdf-lib·JSZip을 `vendor/`에 직접 포함해 CDN을 쓰지 않고, 구글 폰트도 제거했습니다(시스템 기본 글꼴 사용). CDN이 침해돼도 영향이 없습니다.
-- **CSP 적용** — `script-src 'self'`, `connect-src 'none'`으로 페이지가 어디로도 데이터를 전송할 수 없게 막습니다. 인라인 스크립트를 `app.js`로 분리했습니다.
+- **CSP 적용** — `script-src 'self'`, `connect-src 'self'`로 같은 사이트 밖으로는 어떤 데이터도 전송할 수 없게 막습니다. (`'self'`는 pdf.js가 같은 사이트의 글꼴·CMap 파일을 읽기 위해 필요합니다.) 인라인 스크립트를 `app.js`로 분리했습니다.
 - **보안 헤더** — `netlify.toml`에서 CSP, `X-Frame-Options`, `nosniff`, `no-referrer`, HSTS, `Permissions-Policy`를 지정합니다. (`frame-ancestors`는 헤더로만 동작합니다.)
-- 라이브러리: pdf-lib 1.17.1, JSZip 3.10.1 (npm 배포본 그대로, 라이선스 파일 동봉). 업데이트하려면 `vendor/` 파일을 교체하세요.
+- 라이브러리: pdf-lib 1.17.1, JSZip 3.10.1, pdf.js 4.10.38 (npm 배포본 그대로, 라이선스 파일 동봉). pdf.js는 `isEvalSupported: false`로 실행해 악성 PDF 글꼴을 통한 코드 실행을 막습니다. 업데이트하려면 `vendor/` 파일을 교체하세요.
 - 사내 한정이 필요하면 Netlify의 비밀번호 보호(유료) 또는 별도 접근 제한을 함께 쓰세요.
 - `pdf-merger.html`(Claude 링크용)은 Claude 화면의 제약상 CDN 스크립트를 그대로 사용합니다. 민감한 문서는 `index.html` 버전을 쓰세요.
 

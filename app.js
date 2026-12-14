@@ -333,20 +333,18 @@
   // 나누기 (split)
   // =====================================================================
 
-  var tabMerge = document.getElementById("tabMerge");
-  var tabSplit = document.getElementById("tabSplit");
-  var panelMerge = document.getElementById("panelMerge");
-  var panelSplit = document.getElementById("panelSplit");
-
-  function showTab(which) {
-    var split = which === "split";
-    panelMerge.hidden = split;
-    panelSplit.hidden = !split;
-    tabMerge.setAttribute("aria-selected", String(!split));
-    tabSplit.setAttribute("aria-selected", String(split));
+  // Tabs: each .tab[aria-controls] shows its panel and hides the others.
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tabs .tab"));
+  function showTab(tab) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+    });
   }
-  tabMerge.addEventListener("click", function () { showTab("merge"); });
-  tabSplit.addEventListener("click", function () { showTab("split"); });
+  tabs.forEach(function (t) {
+    t.addEventListener("click", function () { showTab(t); });
+  });
 
   var splitDrop = document.getElementById("splitDrop");
   var splitInput = document.getElementById("splitInput");
@@ -526,7 +524,10 @@
   });
 
   async function saveSplitFile(data, filename) {
-    var mime = /\.zip$/i.test(filename) ? "application/zip" : "application/pdf";
+    var ext = (/\.([a-z]+)$/i.exec(filename) || [])[1] || "";
+    var mime = {
+      zip: "application/zip", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg"
+    }[ext.toLowerCase()] || "application/pdf";
     var url = URL.createObjectURL(new Blob([data], { type: mime }));
     var a = document.createElement("a");
     a.href = url;
@@ -589,4 +590,14 @@
   });
 
   renderSplit();
+
+  // Shared helpers for image-export.js (an ES module loaded separately).
+  window.PdfTools = {
+    fmtSize: fmtSize,
+    escapeHtml: escapeHtml,
+    isPdfFile: isPdfFile,
+    parseRanges: parseRanges,
+    baseName: baseName,
+    saveFile: saveSplitFile
+  };
 })();
